@@ -3,6 +3,8 @@
 const advice_text = document.querySelector(".advice");
 const advice_generate_button = document.querySelector(".dice_container");
 const advice_numeration = document.querySelector(".advice_numeration");
+const retry_container = document.querySelector(".retry_container");
+const retry_button = document.querySelector(".retry_button");
 
 // remembering advice that was displayed before page refreshing and assigning in default text if no informaton in stored in "advice" on the computer yet
 let advice = localStorage.getItem("advice");
@@ -42,6 +44,17 @@ function removeLoadingState() {
   advice_text.classList.remove("loading");
 }
 
+function showError(message) {
+  advice_text.classList.add("error");
+  advice_text.textContent = message;
+  retry_container.classList.add("show");
+}
+
+function hideError() {
+  advice_text.classList.remove("error");
+  retry_container.classList.remove("show");
+}
+
 function updateAdviceCache(adviceId) {
   // Remove if already exists
   adviceCache = adviceCache.filter((id) => id !== adviceId);
@@ -60,13 +73,15 @@ function isAdviceCached(adviceId) {
 }
 
 function updateAdviceWithAnimation(newAdvice, newId, skipAnimation = false) {
+  hideError();
+
   if (skipAnimation) {
     advice_text.textContent = newAdvice;
     advice_numeration.textContent = `ADVICE #${newId}`;
     return;
   }
 
-  advice_text.classList.remove("fade-in", "loading");
+  advice_text.classList.remove("fade-in", "loading", "error");
   advice_text.classList.add("fade-out");
   advice_numeration.classList.remove("fade-in");
   advice_numeration.classList.add("fade-out");
@@ -123,19 +138,13 @@ function getAdvice() {
     })
     // using catch method for occasions of network error or browser having hard time connecting to the internet
     .catch((error) => {
+      removeLoadingState();
       if (error.message === "RATE_LIMIT") {
-        updateAdviceWithAnimation(
-          "Too many requests. Please wait a moment and try again.",
-          advice_id || 0
-        );
+        showError("Too many requests. Please wait a moment and try again.");
       } else {
         console.error("Error fetching advice:", error);
-        updateAdviceWithAnimation(
-          "Sorry, there was an error. Please try again later.",
-          advice_id || 0
-        );
+        showError("Sorry, there was an error. Please try again later.");
       }
-      removeLoadingState();
     });
 }
 
@@ -144,6 +153,17 @@ const throttledGetAdvice = throttle(getAdvice, THROTTLE_DELAY);
 advice_generate_button.addEventListener("click", throttledGetAdvice);
 
 advice_generate_button.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    throttledGetAdvice();
+  }
+});
+
+retry_button.addEventListener("click", () => {
+  throttledGetAdvice();
+});
+
+retry_button.addEventListener("keydown", (event) => {
   if (event.key === "Enter" || event.key === " ") {
     event.preventDefault();
     throttledGetAdvice();
