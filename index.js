@@ -13,6 +13,20 @@ advice_text.textContent =
 let advice_id = localStorage.getItem("advice_id");
 advice_numeration.textContent = `ADVICE #${advice_id || 117}`;
 
+// Throttle function to prevent multiple API calls
+let lastCallTime = 0;
+const THROTTLE_DELAY = 2000; // 2 seconds minimum between calls
+
+function throttle(func, delay) {
+  return function (...args) {
+    const now = Date.now();
+    if (now - lastCallTime >= delay) {
+      lastCallTime = now;
+      return func.apply(this, args);
+    }
+  };
+}
+
 function setLoadingState() {
   advice_generate_button.classList.add("loading");
   advice_text.classList.add("loading");
@@ -45,14 +59,19 @@ function updateAdviceWithAnimation(newAdvice, newId) {
 }
 
 function getAdvice() {
+  if (advice_generate_button.classList.contains("loading")) {
+    return;
+  }
+
   setLoadingState();
 
   fetch("https://api.adviceslip.com/advice")
     .then((response) => {
-      if (response.ok) {
-        console.log("SUCCESS"); // printing in console "SUCCESS" if everything went all right - 200 level status code
-      } else {
-        console.log("FAIL"); // printing in console "FAIL" if something didn't go well
+      if (response.status === 429) {
+        throw new Error("RATE_LIMIT");
+      }
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
       }
       return response.json();
     })
@@ -61,27 +80,33 @@ function getAdvice() {
       localStorage.setItem("advice", advice);
       localStorage.setItem("advice_id", data.slip.id);
       updateAdviceWithAnimation(advice, data.slip.id);
-      console.log(data);
       removeLoadingState();
     })
     // using catch method for occasions of network error or browser having hard time connecting to the internet
     .catch((error) => {
-      console.error(error);
-      updateAdviceWithAnimation(
-        "Sorry, there was an error. Please try again later.",
-        advice_id || 0
-      );
+      if (error.message === "RATE_LIMIT") {
+        updateAdviceWithAnimation(
+          "Too many requests. Please wait a moment and try again.",
+          advice_id || 0
+        );
+      } else {
+        console.error("Error fetching advice:", error);
+        updateAdviceWithAnimation(
+          "Sorry, there was an error. Please try again later.",
+          advice_id || 0
+        );
+      }
       removeLoadingState();
     });
 }
 
-advice_generate_button.addEventListener("click", getAdvice);
+const throttledGetAdvice = throttle(getAdvice, THROTTLE_DELAY);
+
+advice_generate_button.addEventListener("click", throttledGetAdvice);
 
 advice_generate_button.addEventListener("keydown", (event) => {
   if (event.key === "Enter" || event.key === " ") {
     event.preventDefault();
-    if (!advice_generate_button.classList.contains("loading")) {
-      getAdvice();
-    }
+    throttledGetAdvice();
   }
 });
