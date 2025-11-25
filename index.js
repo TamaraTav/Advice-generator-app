@@ -13,6 +13,11 @@ advice_text.textContent =
 let advice_id = localStorage.getItem("advice_id");
 advice_numeration.textContent = `ADVICE #${advice_id || 117}`;
 
+// Cache for recently fetched advice IDs to avoid duplicates
+const CACHE_KEY = "advice_cache";
+const CACHE_SIZE = 10; // Keep last 10 advice IDs
+let adviceCache = JSON.parse(localStorage.getItem(CACHE_KEY) || "[]");
+
 // Throttle function to prevent multiple API calls
 let lastCallTime = 0;
 const THROTTLE_DELAY = 2000; // 2 seconds minimum between calls
@@ -37,7 +42,30 @@ function removeLoadingState() {
   advice_text.classList.remove("loading");
 }
 
-function updateAdviceWithAnimation(newAdvice, newId) {
+function updateAdviceCache(adviceId) {
+  // Remove if already exists
+  adviceCache = adviceCache.filter((id) => id !== adviceId);
+  // Add to beginning
+  adviceCache.unshift(adviceId);
+  // Keep only last CACHE_SIZE items
+  if (adviceCache.length > CACHE_SIZE) {
+    adviceCache = adviceCache.slice(0, CACHE_SIZE);
+  }
+  // Save to localStorage
+  localStorage.setItem(CACHE_KEY, JSON.stringify(adviceCache));
+}
+
+function isAdviceCached(adviceId) {
+  return adviceCache.includes(adviceId);
+}
+
+function updateAdviceWithAnimation(newAdvice, newId, skipAnimation = false) {
+  if (skipAnimation) {
+    advice_text.textContent = newAdvice;
+    advice_numeration.textContent = `ADVICE #${newId}`;
+    return;
+  }
+
   advice_text.classList.remove("fade-in", "loading");
   advice_text.classList.add("fade-out");
   advice_numeration.classList.remove("fade-in");
@@ -77,9 +105,20 @@ function getAdvice() {
     })
     .then((data) => {
       let advice = data.slip.advice;
+      let adviceId = data.slip.id;
+
+      // Check if this advice was already shown recently
+      const isDuplicate = isAdviceCached(adviceId);
+
+      // Update cache
+      updateAdviceCache(adviceId);
+
+      // Save to localStorage
       localStorage.setItem("advice", advice);
-      localStorage.setItem("advice_id", data.slip.id);
-      updateAdviceWithAnimation(advice, data.slip.id);
+      localStorage.setItem("advice_id", adviceId);
+
+      // Update UI (skip animation if duplicate)
+      updateAdviceWithAnimation(advice, adviceId, isDuplicate);
       removeLoadingState();
     })
     // using catch method for occasions of network error or browser having hard time connecting to the internet
