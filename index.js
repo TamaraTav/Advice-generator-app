@@ -21,6 +21,22 @@ function removeLoadingState() {
   advice_generate_button.classList.remove("loading");
 }
 
+function updateAdviceWithAnimation(newAdvice, newId) {
+  advice_text.classList.remove("fade-in");
+  advice_text.classList.add("fade-out");
+
+  setTimeout(() => {
+    advice_text.textContent = newAdvice;
+    advice_numeration.textContent = `ADVICE #${newId}`;
+    advice_text.classList.remove("fade-out");
+    advice_text.classList.add("fade-in");
+
+    setTimeout(() => {
+      advice_text.classList.remove("fade-in");
+    }, 400);
+  }, 300);
+}
+
 function getAdvice() {
   setLoadingState();
 
@@ -36,17 +52,18 @@ function getAdvice() {
     .then((data) => {
       let advice = data.slip.advice;
       localStorage.setItem("advice", advice);
-      advice_text.textContent = advice;
-      advice_numeration.textContent = `ADVICE #${data.slip.id}`;
       localStorage.setItem("advice_id", data.slip.id);
+      updateAdviceWithAnimation(advice, data.slip.id);
       console.log(data);
       removeLoadingState();
     })
     // using catch method for occasions of network error or browser having hard time connecting to the internet
     .catch((error) => {
       console.error(error);
-      advice_text.textContent =
-        "Sorry, there was an error. Please try again later.";
+      updateAdviceWithAnimation(
+        "Sorry, there was an error. Please try again later.",
+        advice_id || 0
+      );
       removeLoadingState();
     });
 }
