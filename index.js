@@ -13,7 +13,17 @@ advice_text.textContent =
 let advice_id = localStorage.getItem("advice_id");
 advice_numeration.textContent = `ADVICE #${advice_id || 117}`;
 
+function setLoadingState() {
+  advice_generate_button.classList.add("loading");
+}
+
+function removeLoadingState() {
+  advice_generate_button.classList.remove("loading");
+}
+
 function getAdvice() {
+  setLoadingState();
+
   fetch("https://api.adviceslip.com/advice")
     .then((response) => {
       if (response.ok) {
@@ -30,12 +40,14 @@ function getAdvice() {
       advice_numeration.textContent = `ADVICE #${data.slip.id}`;
       localStorage.setItem("advice_id", data.slip.id);
       console.log(data);
+      removeLoadingState();
     })
     // using catch method for occasions of network error or browser having hard time connecting to the internet
     .catch((error) => {
       console.error(error);
       advice_text.textContent =
         "Sorry, there was an error. Please try again later.";
+      removeLoadingState();
     });
 }
 
