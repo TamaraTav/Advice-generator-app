@@ -15,24 +15,31 @@ advice_numeration.textContent = `ADVICE #${advice_id || 117}`;
 
 function setLoadingState() {
   advice_generate_button.classList.add("loading");
+  advice_text.classList.add("loading");
 }
 
 function removeLoadingState() {
   advice_generate_button.classList.remove("loading");
+  advice_text.classList.remove("loading");
 }
 
 function updateAdviceWithAnimation(newAdvice, newId) {
-  advice_text.classList.remove("fade-in");
+  advice_text.classList.remove("fade-in", "loading");
   advice_text.classList.add("fade-out");
+  advice_numeration.classList.remove("fade-in");
+  advice_numeration.classList.add("fade-out");
 
   setTimeout(() => {
     advice_text.textContent = newAdvice;
     advice_numeration.textContent = `ADVICE #${newId}`;
     advice_text.classList.remove("fade-out");
     advice_text.classList.add("fade-in");
+    advice_numeration.classList.remove("fade-out");
+    advice_numeration.classList.add("fade-in");
 
     setTimeout(() => {
       advice_text.classList.remove("fade-in");
+      advice_numeration.classList.remove("fade-in");
     }, 400);
   }, 300);
 }
@@ -69,3 +76,12 @@ function getAdvice() {
 }
 
 advice_generate_button.addEventListener("click", getAdvice);
+
+advice_generate_button.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    if (!advice_generate_button.classList.contains("loading")) {
+      getAdvice();
+    }
+  }
+});

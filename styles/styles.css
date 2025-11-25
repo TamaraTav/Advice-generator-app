@@ -36,6 +36,18 @@ body {
     text-align: center;
     letter-spacing: 3.45714px;
     color: var(--color-neon-green);
+    transition: opacity var(--transition-base), transform var(--transition-base);
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.advice_numeration.fade-out {
+    opacity: 0;
+    transform: translateY(-5px);
+}
+
+.advice_numeration.fade-in {
+    animation: fadeInUp 0.4s ease forwards;
 }
 
 .advice {
@@ -48,6 +60,10 @@ body {
     transition: opacity var(--transition-base), transform var(--transition-base);
     opacity: 1;
     transform: translateY(0);
+    min-height: 66px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .advice.fade-out {
@@ -57,6 +73,29 @@ body {
 
 .advice.fade-in {
     animation: fadeInUp 0.4s ease forwards;
+}
+
+.advice.loading {
+    opacity: 0.5;
+    position: relative;
+}
+
+.advice.loading::after {
+    content: '...';
+    position: absolute;
+    animation: loadingDots 1.5s infinite;
+}
+
+@keyframes loadingDots {
+    0%, 20% {
+        content: '.';
+    }
+    40% {
+        content: '..';
+    }
+    60%, 100% {
+        content: '...';
+    }
 }
 
 @keyframes fadeInUp {
@@ -91,12 +130,27 @@ body {
     transform: translateX(-50%);
     bottom: -32px;
     transition: var(--transition-slow);
+    border: none;
+    padding: 0;
+    cursor: pointer;
 }
 
 .dice_container:hover:not(.loading) {
     box-shadow: 0px 0px 40px var(--color-neon-green);
-    cursor: pointer;
     transition: var(--transition-slow);
+}
+
+.dice_container:focus {
+    outline: 2px solid var(--color-neon-green);
+    outline-offset: 4px;
+}
+
+.dice_container:focus:not(:focus-visible) {
+    outline: none;
+}
+
+.dice_container:active:not(.loading) {
+    transform: translateX(-50%) scale(0.95);
 }
 
 .dice_container.loading {
@@ -146,6 +200,7 @@ body {
         font-size: 28px;
         line-height: 38px;
         letter-spacing: -0.3px;
+        min-height: 76px;
     }
 
     .divider_mobile {
